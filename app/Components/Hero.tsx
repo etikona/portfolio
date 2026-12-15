@@ -1,496 +1,332 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { gsap } from "gsap";
-import { ArrowDown, ArrowRight, CheckCircle2 } from "lucide-react";
+// Self-hosted variable font (no external request, only the needed subsets are downloaded).
+import "@fontsource-variable/manrope";
+import { useCallback, useEffect, useState } from "react";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { ArrowDown, ArrowRight } from "lucide-react";
+import HeroHouseLine from "./HouseLine";
+// import HeroHouseLine from "./HeroHouseLine";
 
-const industries = [
-  "Real Estate",
-  "Professional Services",
-  "Law Firms",
-  "Contractors",
+const EASE = [0.22, 1, 0.36, 1] as const;
+// Scoped to the hero so the rest of the site keeps its own type system.
+const headingFont = {
+  fontFamily: "'Manrope Variable', 'Plus Jakarta Sans', sans-serif",
+};
+
+const container: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07, delayChildren: 0.1 } },
+};
+const fadeUp: Variants = {
+  hidden: { opacity: 0, y: 28 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
+};
+
+const plainWords = ["Your", "Properties", "Deserve", "a"];
+const markedWords = ["Better", "Website."];
+
+/**
+ * The $750 package, word for word, grouped into the five boxes around the house.
+ * `pos` places each box beside the house from xl up; below that they sit in a grid.
+ */
+const OFFER_BOXES = [
+  {
+    items: ["Mobile-responsive design.", "Basic technical SEO setup."],
+    pos: "xl:absolute xl:left-[60px] xl:top-[36px]",
+    tilt: -0.8,
+  },
+  {
+    items: ["Custom-designed homepage.", "Property listing management."],
+    pos: "xl:absolute xl:right-[10px] xl:top-[66px]",
+    tilt: 0.7,
+  },
+  {
+    items: [
+      "Individual property detail pages.",
+      "Property search and filtering.",
+    ],
+    pos: "xl:absolute xl:right-[10px] xl:top-[236px]",
+    tilt: -0.5,
+  },
+  {
+    items: [
+      "30 days of post-launch support.",
+      "Enquiry forms and contact integration.",
+    ],
+    pos: "xl:absolute xl:left-[60px] xl:top-[372px]",
+    tilt: 0.6,
+  },
+  {
+    items: [
+      "Google Analytics integration.",
+      "Training on how to manage listings.",
+    ],
+    pos: "xl:absolute xl:-left-6 xl:top-[245px]",
+    tilt: -0.7,
+  },
 ];
 
+/** A box that draws its own outline, then fades its text in. Appears only after the house is drawn, then stays. */
+function OfferBox({
+  items,
+  order,
+  show,
+  tilt,
+  className = "",
+}: {
+  items: string[];
+  order: number;
+  show: boolean;
+  tilt: number;
+  className?: string;
+}) {
+  const reduce = useReducedMotion();
+  const delay = order * 0.3;
+
+  return (
+    <motion.div
+      style={{ rotate: tilt }}
+      whileHover={reduce ? undefined : { y: -4, rotate: 0 }}
+      transition={{ duration: 0.25 }}
+      className={`relative w-full xl:w-max ${className}`}
+    >
+      {/* Accent offset shadow + paper fill */}
+      <motion.span
+        aria-hidden="true"
+        className="absolute inset-0 translate-x-[5px] translate-y-[5px] rounded-[18px] bg-accent/45"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: show ? 1 : 0 }}
+        transition={{ duration: 0.5, delay: delay + 0.45 }}
+      />
+      <motion.span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-[18px] bg-bg"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: show ? 1 : 0 }}
+        transition={{ duration: 0.4, delay: delay + 0.3 }}
+      />
+      {/* Outline that is drawn in, like the house */}
+      <svg
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full overflow-visible text-fg"
+      >
+        <motion.rect
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          rx="18"
+          ry="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: show ? 1 : 0 }}
+          transition={{
+            duration: reduce ? 0 : 0.85,
+            delay: reduce ? 0 : delay,
+            ease: EASE,
+          }}
+        />
+      </svg>
+
+      <motion.ul
+        style={headingFont}
+        className="relative space-y-1.5 px-5 py-4 text-[0.86rem] font-semibold leading-snug text-fg"
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: show ? 1 : 0, y: show ? 0 : 6 }}
+        transition={{
+          duration: reduce ? 0 : 0.5,
+          delay: reduce ? 0 : delay + 0.5,
+        }}
+      >
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </motion.ul>
+    </motion.div>
+  );
+}
+
 export default function Hero() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const terminalRef = useRef<HTMLDivElement>(null);
-  const [industryIndex, setIndustryIndex] = useState(0);
-  const [displayedText, setDisplayedText] = useState("");
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [cursor, setCursor] = useState(true);
+  const reduce = useReducedMotion();
+  const initial = reduce ? false : "hidden";
 
+  // The offer boxes wait for the house to finish drawing.
+  const [drawn, setDrawn] = useState(false);
+  const onDrawn = useCallback(() => setDrawn(true), []);
+  // Safety net: never leave the offer hidden if the drawing animation can't complete.
   useEffect(() => {
-    const interval = setInterval(() => setCursor((c) => !c), 530);
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    const current = industries[industryIndex];
-    let timeout: NodeJS.Timeout;
-
-    if (!isDeleting && displayedText.length < current.length) {
-      timeout = setTimeout(
-        () => setDisplayedText(current.slice(0, displayedText.length + 1)),
-        70,
-      );
-    } else if (!isDeleting && displayedText.length === current.length) {
-      timeout = setTimeout(() => setIsDeleting(true), 1800);
-    } else if (isDeleting && displayedText.length > 0) {
-      timeout = setTimeout(
-        () => setDisplayedText(displayedText.slice(0, -1)),
-        40,
-      );
-    } else if (isDeleting && displayedText.length === 0) {
-      setIsDeleting(false);
-      setIndustryIndex((i) => (i + 1) % industries.length);
-    }
-
-    return () => clearTimeout(timeout);
-  }, [displayedText, isDeleting, industryIndex]);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ delay: 0.3 });
-      tl.fromTo(
-        ".hero-eyebrow",
-        { opacity: 0, y: 15 },
-        { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
-      )
-        .fromTo(
-          ".hero-headline",
-          { opacity: 0, y: 25 },
-          { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" },
-          "-=0.3",
-        )
-        .fromTo(
-          ".hero-sub",
-          { opacity: 0, y: 20 },
-          { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
-          "-=0.35",
-        )
-        .fromTo(
-          ".hero-proof",
-          { opacity: 0, y: 15 },
-          { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
-          "-=0.3",
-        )
-        .fromTo(
-          ".hero-cta",
-          { opacity: 0, y: 15 },
-          { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
-          "-=0.3",
-        )
-        .fromTo(
-          ".hero-scroll",
-          { opacity: 0 },
-          { opacity: 1, duration: 0.8, ease: "power2.out" },
-          "-=0.2",
-        );
-
-      if (terminalRef.current) {
-        gsap.fromTo(
-          terminalRef.current,
-          { opacity: 0, x: 40 },
-          { opacity: 1, x: 0, duration: 1, ease: "power2.out", delay: 0.8 },
-        );
-        gsap.to(terminalRef.current, {
-          y: -10,
-          duration: 3,
-          ease: "sine.inOut",
-          repeat: -1,
-          yoyo: true,
-          delay: 1.5,
-        });
-      }
-    }, sectionRef);
-    return () => ctx.revert();
+    const t = setTimeout(() => setDrawn(true), 8000);
+    return () => clearTimeout(t);
   }, []);
 
   return (
     <section
-      ref={sectionRef}
       id="home"
       aria-label="Hero"
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        padding: "0 2rem",
-        paddingTop: "88px",
-        position: "relative",
-        overflow: "hidden",
-      }}
+      className="relative isolate overflow-hidden bg-bg"
     >
+      {/* Soft haze from the theme: border tone on the left, accent sweeping in from the lower right */}
       <div
         aria-hidden="true"
+        className="absolute inset-0 -z-10"
         style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: `linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px)`,
-          backgroundSize: "80px 80px",
-          opacity: 0.35,
-          zIndex: 0,
+          backgroundImage:
+            "radial-gradient(60% 50% at 0% 25%, color-mix(in srgb, var(--border) 90%, transparent), transparent 70%), radial-gradient(65% 55% at 100% 80%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%)",
         }}
       />
+      <motion.div
+        aria-hidden="true"
+        className="absolute -right-40 bottom-0 -z-10 h-[460px] w-[460px] rounded-full bg-accent/15 blur-[120px]"
+        animate={reduce ? undefined : { x: [0, -50, 0], y: [0, -30, 0] }}
+        transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
+      />
 
-      <div
-        style={{
-          maxWidth: "1200px",
-          margin: "0 auto",
-          width: "100%",
-          display: "grid",
-          gridTemplateColumns: "1.1fr 0.9fr",
-          gap: "4rem",
-          alignItems: "center",
-          position: "relative",
-          zIndex: 1,
-        }}
-        className="hero-grid"
-      >
-        {/* Left column */}
-        <div>
-          <span
-            className="hero-eyebrow tag"
-            style={{ marginBottom: "1.5rem", display: "inline-flex" }}
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col items-center px-8 pb-16 pt-32 text-center lg:pt-36">
+        {/* ── Copy ── */}
+        <motion.div
+          variants={container}
+          initial={initial}
+          animate="show"
+          className="flex w-full flex-col items-center"
+        >
+          <motion.p
+            variants={fadeUp}
+            className="mb-5 text-[0.75rem] font-bold uppercase tracking-[0.18em] text-muted"
           >
-            Website Design & Development Agency
-          </span>
+            Real Estate Website Design &amp; Development
+          </motion.p>
 
           <h1
-            className="hero-headline"
-            style={{
-              fontFamily: "'Playfair Display', serif",
-              fontSize: "clamp(2.4rem, 5.2vw, 4.2rem)",
-              fontWeight: 600,
-              lineHeight: 1.12,
-              letterSpacing: "-0.03em",
-              color: "var(--fg)",
-              marginBottom: "1.5rem",
-            }}
+            aria-label="Your Properties Deserve a Better Website."
+            style={headingFont}
+            className="isolate mb-7 max-w-[62rem] text-balance text-[clamp(2.6rem,6vw,4.9rem)] font-extrabold leading-[1.04] tracking-[-0.04em] text-fg"
           >
-            Websites that turn visitors into{" "}
-            <em style={{ color: "var(--accent)", fontStyle: "italic" }}>
-              customers.
-            </em>
-          </h1>
-
-          <div className="hero-sub" style={{ marginBottom: "1.75rem" }}>
-            <p
-              style={{
-                fontSize: "1.05rem",
-                color: "var(--muted)",
-                lineHeight: 1.8,
-                maxWidth: "520px",
-                marginBottom: "0.75rem",
-              }}
-            >
-              Conversion-focused websites built for{" "}
-              <span style={{ color: "var(--fg)", fontWeight: 600 }}>
-                {displayedText}
-                <span
-                  style={{
-                    display: "inline-block",
-                    width: "2px",
-                    height: "1em",
-                    background: "var(--accent)",
-                    marginLeft: "2px",
-                    verticalAlign: "middle",
-                    opacity: cursor ? 1 : 0,
+            {plainWords.map((word) => (
+              <motion.span
+                key={word}
+                aria-hidden="true"
+                variants={fadeUp}
+                className="mr-[0.24em] inline-block"
+              >
+                {word}
+              </motion.span>
+            ))}
+            {markedWords.map((word, i) => (
+              <motion.span
+                key={word}
+                aria-hidden="true"
+                variants={fadeUp}
+                className="relative mr-[0.24em] inline-block"
+              >
+                {/* Accent highlighter stroke that draws in behind the word */}
+                <motion.span
+                  className="absolute inset-x-[-0.06em] bottom-[0.04em] -z-10 h-[0.4em] origin-left rounded-[0.12em] bg-accent/30"
+                  initial={reduce ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{
+                    duration: 0.7,
+                    delay: 0.75 + i * 0.15,
+                    ease: EASE,
                   }}
                 />
-              </span>{" "}
-              businesses whose website has to bring in real work, not just look
-              nice.
-            </p>
-            <p
-              style={{
-                fontSize: "0.95rem",
-                color: "var(--muted)",
-                lineHeight: 1.8,
-                maxWidth: "500px",
-              }}
-            >
-              I design, build, and optimize websites end-to-end no templates, no
-              handoffs, no agency layers. Just a site engineered to convert your
-              traffic into enquiries.
-            </p>
-          </div>
-
-          {/* Proof points */}
-          <div
-            className="hero-proof"
-            style={{
-              display: "flex",
-              gap: "1.5rem",
-              flexWrap: "wrap",
-              marginBottom: "2.25rem",
-            }}
-          >
-            {[
-              "Founder-led, start to finish",
-              "Built for lead generation",
-              "Fast, SEO-ready & mobile-first",
-            ].map((point) => (
-              <div
-                key={point}
-                style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
-              >
-                <CheckCircle2
-                  size={14}
-                  style={{ color: "var(--accent)", flexShrink: 0 }}
-                />
-                <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
-                  {point}
-                </span>
-              </div>
+                {word}
+              </motion.span>
             ))}
-          </div>
+          </h1>
+
+          {/* Two-tone subheading */}
+          <motion.p
+            variants={fadeUp}
+            style={headingFont}
+            className="mb-9 max-w-[48rem] text-[clamp(1.1rem,2vw,1.4rem)] font-medium leading-[1.4] tracking-[-0.01em]"
+          >
+            <span className="block text-fg">
+              A professionally designed website that showcases your listings,
+            </span>
+            <span className="block text-balance text-muted/70">
+              helps buyers find their ideal property, and turns property
+              searches into enquiries.
+            </span>
+          </motion.p>
 
           {/* CTAs */}
-          <div
-            className="hero-cta"
-            style={{
-              display: "flex",
-              gap: "1rem",
-              flexWrap: "wrap",
-              alignItems: "center",
-            }}
+          <motion.div
+            variants={fadeUp}
+            className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4"
           >
-            <a
+            <motion.a
               href="/contact"
-              style={{
-                padding: "0.85rem 1.85rem",
-                background: "var(--fg)",
-                color: "var(--bg)",
-                textDecoration: "none",
-                fontSize: "0.85rem",
-                fontWeight: 600,
-                letterSpacing: "0.04em",
-                textTransform: "uppercase",
-                transition: "background 0.2s ease",
-                borderRadius: "3px",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "#333")}
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "var(--fg)")
-              }
+              whileHover={reduce ? undefined : { y: -3 }}
+              whileTap={reduce ? undefined : { scale: 0.98 }}
+              className="group inline-flex items-center gap-3 rounded-full bg-fg py-2 pl-7 pr-2 text-[0.95rem] font-bold text-bg shadow-xl shadow-fg/25 transition-shadow duration-300 hover:shadow-accent/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fg"
             >
-              Get a Free Website Audit <ArrowRight size={14} />
-            </a>
+              Get Your Website
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-accent text-bg transition-transform duration-300 group-hover:translate-x-1">
+                <ArrowRight size={18} strokeWidth={2.4} />
+              </span>
+            </motion.a>
+
             <a
               href="#case-study"
-              style={{
-                padding: "0.85rem 1.85rem",
-                border: "1px solid var(--border)",
-                background: "transparent",
-                color: "var(--fg)",
-                textDecoration: "none",
-                fontSize: "0.85rem",
-                fontWeight: 600,
-                letterSpacing: "0.04em",
-                textTransform: "uppercase",
-                transition: "border-color 0.2s ease, background 0.2s ease",
-                borderRadius: "3px",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "var(--fg)";
-                e.currentTarget.style.background = "var(--surface)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = "var(--border)";
-                e.currentTarget.style.background = "transparent";
-              }}
+              className="group inline-flex items-center gap-2 text-[0.95rem] font-bold text-fg underline-offset-[6px] decoration-accent decoration-2 transition-colors hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fg"
             >
-              See a Real Result
+              Explore Projects
+              <ArrowDown
+                size={16}
+                strokeWidth={2.4}
+                className="transition-transform duration-300 group-hover:translate-y-1"
+              />
             </a>
-          </div>
-        </div>
+          </motion.div>
 
-        {/* Right column — terminal card */}
-        <div
-          ref={terminalRef}
-          className="hero-terminal"
-          style={{
-            background: "var(--dark-bg)",
-            border: "1px solid var(--dark-border)",
-            borderRadius: "8px",
-            overflow: "hidden",
-            boxShadow: "0 40px 80px rgba(0,0,0,0.15)",
-          }}
-        >
-          <div
-            style={{
-              padding: "0.75rem 1rem",
-              borderBottom: "1px solid var(--dark-border)",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-            }}
+          {/* Price: visible straight away, the boxes below show what it covers */}
+          <motion.p
+            variants={fadeUp}
+            style={headingFont}
+            className="mt-9 flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1"
           >
-            <span
-              style={{
-                width: "12px",
-                height: "12px",
-                borderRadius: "50%",
-                background: "#FF5F57",
-                display: "block",
-              }}
-            />
-            <span
-              style={{
-                width: "12px",
-                height: "12px",
-                borderRadius: "50%",
-                background: "#FEBC2E",
-                display: "block",
-              }}
-            />
-            <span
-              style={{
-                width: "12px",
-                height: "12px",
-                borderRadius: "50%",
-                background: "#28C840",
-                display: "block",
-              }}
-            />
-            <span
-              style={{
-                marginLeft: "auto",
-                fontSize: "0.75rem",
-                color: "#555",
-                fontFamily: "monospace",
-              }}
-            >
-              results.ts
+            <span className="text-[0.98rem] font-bold text-fg">
+              Complete Real Estate Website
             </span>
+            <span className="relative isolate text-[2.6rem] font-extrabold leading-none tracking-[-0.03em] text-fg">
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-[-0.08em] bottom-[0.06em] -z-10 h-[0.36em] rounded-[0.1em] bg-accent/30"
+              />
+              $750
+            </span>
+          </motion.p>
+        </motion.div>
+
+        {/* ── The house, then the offer boxes around it ── */}
+        <div className="relative mt-12 w-full max-w-[1100px] xl:mt-8 xl:h-[470px]">
+          <h2 className="sr-only">What&apos;s included in the $750 website</h2>
+
+          <div className="relative -mx-8 overflow-hidden sm:mx-0 xl:absolute xl:inset-x-0 xl:top-[40px] xl:overflow-visible">
+            <HeroHouseLine
+              onDrawn={onDrawn}
+              className="relative left-1/2 w-[170%] max-w-none -translate-x-1/2 sm:left-0 sm:w-full sm:translate-x-0"
+            />
           </div>
 
-          <div
-            style={{
-              padding: "1.5rem",
-              fontFamily: "monospace",
-              fontSize: "0.82rem",
-              lineHeight: 1.9,
-            }}
-          >
-            <div style={{ color: "#6B7280" }}>
-              {"// What a converting website does"}
-            </div>
-            <div>
-              <span style={{ color: "#C8B89A" }}>const</span>{" "}
-              <span style={{ color: "#E5E7EB" }}>website</span>{" "}
-              <span style={{ color: "#C8B89A" }}>=</span>{" "}
-              <span style={{ color: "#9CA3AF" }}>{"{"}</span>
-            </div>
-            <div style={{ paddingLeft: "1.5rem" }}>
-              <span style={{ color: "#6EE7B7" }}>loadsIn</span>
-              <span style={{ color: "#9CA3AF" }}>:</span>{" "}
-              <span style={{ color: "#FCA5A5" }}>&quot;under 2s&quot;</span>
-              <span style={{ color: "#9CA3AF" }}>,</span>
-            </div>
-            <div style={{ paddingLeft: "1.5rem" }}>
-              <span style={{ color: "#6EE7B7" }}>rankOnGoogle</span>
-              <span style={{ color: "#9CA3AF" }}>:</span>{" "}
-              <span style={{ color: "#C8B89A" }}>true</span>
-              <span style={{ color: "#9CA3AF" }}>,</span>
-            </div>
-            <div style={{ paddingLeft: "1.5rem" }}>
-              <span style={{ color: "#6EE7B7" }}>capturesLeads</span>
-              <span style={{ color: "#9CA3AF" }}>:</span>{" "}
-              <span style={{ color: "#C8B89A" }}>true</span>
-              <span style={{ color: "#9CA3AF" }}>,</span>
-            </div>
-            <div style={{ paddingLeft: "1.5rem" }}>
-              <span style={{ color: "#6EE7B7" }}>industries</span>
-              <span style={{ color: "#9CA3AF" }}>:</span>{" "}
-              <span style={{ color: "#9CA3AF" }}>[</span>
-              <br />
-              <span style={{ paddingLeft: "1.5rem", display: "inline-block" }}>
-                <span style={{ color: "#FCA5A5" }}>
-                  &quot;Real Estate&quot;
-                </span>
-                <span style={{ color: "#9CA3AF" }}>,</span>{" "}
-                <span style={{ color: "#FCA5A5" }}>&quot;Law Firms&quot;</span>
-                <span style={{ color: "#9CA3AF" }}>,</span>
-              </span>
-              <br />
-              <span style={{ paddingLeft: "1.5rem", display: "inline-block" }}>
-                <span style={{ color: "#FCA5A5" }}>
-                  &quot;Contractors&quot;
-                </span>
-                <span style={{ color: "#9CA3AF" }}>,</span>{" "}
-                <span style={{ color: "#FCA5A5" }}>
-                  &quot;Professional Services&quot;
-                </span>
-              </span>
-              <br />
-              <span style={{ color: "#9CA3AF" }}>]</span>
-              <span style={{ color: "#9CA3AF" }}>,</span>
-            </div>
-            <div style={{ paddingLeft: "1.5rem" }}>
-              <span style={{ color: "#6EE7B7" }}>justLooksGood</span>
-              <span style={{ color: "#9CA3AF" }}>:</span>{" "}
-              <span style={{ color: "#C8B89A" }}>false</span>
-            </div>
-            <div style={{ color: "#9CA3AF" }}>{"};"}</div>
-            <br />
-            <div style={{ color: "#6B7280" }}>{"// Let's build yours"}</div>
-            <div>
-              <span style={{ color: "#6EE7B7" }}>console</span>
-              <span style={{ color: "#9CA3AF" }}>.</span>
-              <span style={{ color: "#6EE7B7" }}>log</span>
-              <span style={{ color: "#9CA3AF" }}>(</span>
-              <span style={{ color: "#FCA5A5" }}>
-                &quot;Ready when you are.&quot;
-              </span>
-              <span style={{ color: "#9CA3AF" }}>)</span>
-              <span style={{ color: "#9CA3AF" }}>;</span>
-            </div>
+          <div className="mt-10 grid gap-5 text-left sm:grid-cols-2 xl:mt-0 xl:contents">
+            {OFFER_BOXES.map((box, i) => (
+              <OfferBox
+                key={box.items[0]}
+                items={box.items}
+                order={i}
+                show={drawn}
+                tilt={box.tilt}
+                className={`${box.pos} ${i === OFFER_BOXES.length - 1 ? "sm:col-span-2 sm:mx-auto sm:max-w-md" : ""}`}
+              />
+            ))}
           </div>
         </div>
       </div>
-
-      <div
-        className="hero-scroll"
-        style={{
-          position: "absolute",
-          bottom: "2.5rem",
-          left: "50%",
-          transform: "translateX(-50%)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: "0.5rem",
-          color: "var(--muted)",
-          cursor: "pointer",
-        }}
-        onClick={() =>
-          document.getElementById("why")?.scrollIntoView({ behavior: "smooth" })
-        }
-      >
-        <span
-          style={{
-            fontSize: "0.7rem",
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-          }}
-        >
-          Scroll
-        </span>
-        <ArrowDown size={14} style={{ animation: "bounce 2s infinite" }} />
-      </div>
-
-      <style>{`
-        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
-        @media (max-width: 900px) {
-          .hero-grid { grid-template-columns: 1fr !important; gap: 2.5rem !important; }
-          .hero-terminal { display: none; }
-        }
-      `}</style>
     </section>
   );
 }
