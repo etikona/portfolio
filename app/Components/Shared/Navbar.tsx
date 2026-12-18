@@ -70,6 +70,7 @@ const simpleLinks = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
   { href: "/blog", label: "Blog" },
+  { href: "/tools", label: "Tools" },
 ];
 
 // ─── Dropdown panel ───────────────────────────────────────────────────────────
@@ -90,18 +91,30 @@ function Dropdown({ items, viewAllHref, viewAllLabel, isOpen }: DropdownProps) {
       gsap.fromTo(
         panelRef.current,
         { opacity: 0, y: -8 },
-        { opacity: 1, y: 0, duration: 0.22, ease: "power2.out" }
+        { opacity: 1, y: 0, duration: 0.22, ease: "power2.out" },
       );
       gsap.fromTo(
         panelRef.current.querySelectorAll(".dd-item"),
         { opacity: 0, y: 6 },
-        { opacity: 1, y: 0, duration: 0.2, stagger: 0.04, ease: "power2.out", delay: 0.05 }
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.2,
+          stagger: 0.04,
+          ease: "power2.out",
+          delay: 0.05,
+        },
       );
       panelRef.current.style.pointerEvents = "auto";
     } else {
       gsap.to(panelRef.current, {
-        opacity: 0, y: -6, duration: 0.15, ease: "power2.in",
-        onComplete: () => { if (panelRef.current) panelRef.current.style.pointerEvents = "none"; },
+        opacity: 0,
+        y: -6,
+        duration: 0.15,
+        ease: "power2.in",
+        onComplete: () => {
+          if (panelRef.current) panelRef.current.style.pointerEvents = "none";
+        },
       });
     }
   }, [isOpen]);
@@ -148,13 +161,33 @@ function Dropdown({ items, viewAllHref, viewAllLabel, isOpen }: DropdownProps) {
               background: "var(--bg)",
               transition: "background 0.15s ease",
             }}
-            onMouseEnter={(e) => ((e.currentTarget as HTMLAnchorElement).style.background = "var(--surface)")}
-            onMouseLeave={(e) => ((e.currentTarget as HTMLAnchorElement).style.background = "var(--bg)")}
+            onMouseEnter={(e) =>
+              ((e.currentTarget as HTMLAnchorElement).style.background =
+                "var(--surface)")
+            }
+            onMouseLeave={(e) =>
+              ((e.currentTarget as HTMLAnchorElement).style.background =
+                "var(--bg)")
+            }
           >
-            <div style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--fg)", marginBottom: "0.2rem", letterSpacing: "0.01em" }}>
+            <div
+              style={{
+                fontSize: "0.82rem",
+                fontWeight: 600,
+                color: "var(--fg)",
+                marginBottom: "0.2rem",
+                letterSpacing: "0.01em",
+              }}
+            >
               {item.label}
             </div>
-            <div style={{ fontSize: "0.75rem", color: "var(--muted)", lineHeight: 1.4 }}>
+            <div
+              style={{
+                fontSize: "0.75rem",
+                color: "var(--muted)",
+                lineHeight: 1.4,
+              }}
+            >
               {item.desc}
             </div>
           </Link>
@@ -196,9 +229,13 @@ function Dropdown({ items, viewAllHref, viewAllLabel, isOpen }: DropdownProps) {
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  const [openMenu, setOpenMenu] = useState<"services" | "industries" | null>(null);
+  const [openMenu, setOpenMenu] = useState<"services" | "industries" | null>(
+    null,
+  );
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileExpanded, setMobileExpanded] = useState<"services" | "industries" | null>(null);
+  const [mobileExpanded, setMobileExpanded] = useState<
+    "services" | "industries" | null
+  >(null);
   const navRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<NodeJS.Timeout | null>(null);
   const pathname = usePathname();
@@ -207,7 +244,7 @@ export default function Navbar() {
     gsap.fromTo(
       navRef.current,
       { y: -20, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.8, ease: "power2.out", delay: 0.15 }
+      { y: 0, opacity: 1, duration: 0.8, ease: "power2.out", delay: 0.15 },
     );
   }, []);
 
@@ -223,7 +260,9 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenMenu(null); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -237,7 +276,8 @@ export default function Navbar() {
     closeTimer.current = setTimeout(() => setOpenMenu(null), 120);
   }, []);
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(href + "/");
 
   return (
     <>
@@ -250,10 +290,13 @@ export default function Navbar() {
           left: 0,
           right: 0,
           zIndex: 100,
-          transition: "background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease",
+          transition:
+            "background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease",
           background: scrolled ? "rgba(248,248,246,0.94)" : "transparent",
           backdropFilter: scrolled ? "blur(14px)" : "none",
-          borderBottom: scrolled ? "1px solid var(--border)" : "1px solid transparent",
+          borderBottom: scrolled
+            ? "1px solid var(--border)"
+            : "1px solid transparent",
           boxShadow: scrolled ? "0 1px 24px rgba(0,0,0,0.05)" : "none",
         }}
       >
@@ -270,18 +313,42 @@ export default function Navbar() {
           }}
         >
           {/* Logo */}
-          <Link href="/" aria-label="Home" style={{ display: "flex", alignItems: "center", flexShrink: 0, textDecoration: "none" }}>
+          <Link
+            href="/"
+            aria-label="Home"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              flexShrink: 0,
+              textDecoration: "none",
+            }}
+          >
             <Image
               src={logo}
               alt="Logo"
               height={36}
-              style={{ width: "auto", height: "36px", objectFit: "contain", display: "block" }}
+              style={{
+                width: "auto",
+                height: "36px",
+                objectFit: "contain",
+                display: "block",
+              }}
               priority
             />
           </Link>
 
           {/* Desktop nav */}
-          <ul className="nav-desktop" style={{ display: "flex", alignItems: "center", gap: "0.25rem", listStyle: "none", flex: 1, justifyContent: "center" }}>
+          <ul
+            className="nav-desktop"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.25rem",
+              listStyle: "none",
+              flex: 1,
+              justifyContent: "center",
+            }}
+          >
             <li>
               <Link
                 href="/"
@@ -296,51 +363,120 @@ export default function Navbar() {
                   display: "block",
                   transition: "color 0.15s ease, background 0.15s ease",
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = "var(--fg)"; e.currentTarget.style.background = "var(--surface)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = pathname === "/" ? "var(--fg)" : "var(--muted)"; e.currentTarget.style.background = "transparent"; }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = "var(--fg)";
+                  e.currentTarget.style.background = "var(--surface)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color =
+                    pathname === "/" ? "var(--fg)" : "var(--muted)";
+                  e.currentTarget.style.background = "transparent";
+                }}
               >
                 Home
               </Link>
             </li>
 
             {/* Services dropdown */}
-            <li style={{ position: "relative" }} onMouseEnter={() => handleMouseEnter("services")} onMouseLeave={handleMouseLeave}>
+            <li
+              style={{ position: "relative" }}
+              onMouseEnter={() => handleMouseEnter("services")}
+              onMouseLeave={handleMouseLeave}
+            >
               <button
                 aria-haspopup="true"
                 aria-expanded={openMenu === "services"}
                 style={{
-                  display: "flex", alignItems: "center", gap: "0.3rem",
-                  padding: "0.5rem 0.85rem", fontSize: "0.82rem", fontWeight: 500, letterSpacing: "0.03em",
-                  color: isActive("/services") || openMenu === "services" ? "var(--fg)" : "var(--muted)",
-                  background: openMenu === "services" ? "var(--surface)" : "transparent",
-                  border: "none", borderRadius: "3px", cursor: "pointer", fontFamily: "'Inter', sans-serif",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.3rem",
+                  padding: "0.5rem 0.85rem",
+                  fontSize: "0.82rem",
+                  fontWeight: 500,
+                  letterSpacing: "0.03em",
+                  color:
+                    isActive("/services") || openMenu === "services"
+                      ? "var(--fg)"
+                      : "var(--muted)",
+                  background:
+                    openMenu === "services" ? "var(--surface)" : "transparent",
+                  border: "none",
+                  borderRadius: "3px",
+                  cursor: "pointer",
+                  fontFamily: "'Inter', sans-serif",
                   transition: "color 0.15s ease, background 0.15s ease",
                 }}
               >
                 Services
-                <ChevronDown size={13} style={{ transition: "transform 0.2s ease", transform: openMenu === "services" ? "rotate(180deg)" : "rotate(0deg)" }} />
+                <ChevronDown
+                  size={13}
+                  style={{
+                    transition: "transform 0.2s ease",
+                    transform:
+                      openMenu === "services"
+                        ? "rotate(180deg)"
+                        : "rotate(0deg)",
+                  }}
+                />
               </button>
-              <Dropdown items={services} viewAllHref="/services" viewAllLabel="All Services" isOpen={openMenu === "services"} />
+              <Dropdown
+                items={services}
+                viewAllHref="/services"
+                viewAllLabel="All Services"
+                isOpen={openMenu === "services"}
+              />
             </li>
 
             {/* Industries dropdown */}
-            <li style={{ position: "relative" }} onMouseEnter={() => handleMouseEnter("industries")} onMouseLeave={handleMouseLeave}>
+            <li
+              style={{ position: "relative" }}
+              onMouseEnter={() => handleMouseEnter("industries")}
+              onMouseLeave={handleMouseLeave}
+            >
               <button
                 aria-haspopup="true"
                 aria-expanded={openMenu === "industries"}
                 style={{
-                  display: "flex", alignItems: "center", gap: "0.3rem",
-                  padding: "0.5rem 0.85rem", fontSize: "0.82rem", fontWeight: 500, letterSpacing: "0.03em",
-                  color: isActive("/industries") || openMenu === "industries" ? "var(--fg)" : "var(--muted)",
-                  background: openMenu === "industries" ? "var(--surface)" : "transparent",
-                  border: "none", borderRadius: "3px", cursor: "pointer", fontFamily: "'Inter', sans-serif",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.3rem",
+                  padding: "0.5rem 0.85rem",
+                  fontSize: "0.82rem",
+                  fontWeight: 500,
+                  letterSpacing: "0.03em",
+                  color:
+                    isActive("/industries") || openMenu === "industries"
+                      ? "var(--fg)"
+                      : "var(--muted)",
+                  background:
+                    openMenu === "industries"
+                      ? "var(--surface)"
+                      : "transparent",
+                  border: "none",
+                  borderRadius: "3px",
+                  cursor: "pointer",
+                  fontFamily: "'Inter', sans-serif",
                   transition: "color 0.15s ease, background 0.15s ease",
                 }}
               >
                 Industries
-                <ChevronDown size={13} style={{ transition: "transform 0.2s ease", transform: openMenu === "industries" ? "rotate(180deg)" : "rotate(0deg)" }} />
+                <ChevronDown
+                  size={13}
+                  style={{
+                    transition: "transform 0.2s ease",
+                    transform:
+                      openMenu === "industries"
+                        ? "rotate(180deg)"
+                        : "rotate(0deg)",
+                  }}
+                />
               </button>
-              <Dropdown items={industries} viewAllHref="/industries" viewAllLabel="All Industries" isOpen={openMenu === "industries"} />
+              <Dropdown
+                items={industries}
+                viewAllHref="/industries"
+                viewAllLabel="All Industries"
+                isOpen={openMenu === "industries"}
+              />
             </li>
 
             {simpleLinks.slice(1).map((link) => (
@@ -348,13 +484,26 @@ export default function Navbar() {
                 <Link
                   href={link.href}
                   style={{
-                    padding: "0.5rem 0.85rem", fontSize: "0.82rem", fontWeight: 500, letterSpacing: "0.03em",
+                    padding: "0.5rem 0.85rem",
+                    fontSize: "0.82rem",
+                    fontWeight: 500,
+                    letterSpacing: "0.03em",
                     color: isActive(link.href) ? "var(--fg)" : "var(--muted)",
-                    textDecoration: "none", borderRadius: "3px", display: "block",
+                    textDecoration: "none",
+                    borderRadius: "3px",
+                    display: "block",
                     transition: "color 0.15s ease, background 0.15s ease",
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--fg)"; e.currentTarget.style.background = "var(--surface)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.color = isActive(link.href) ? "var(--fg)" : "var(--muted)"; e.currentTarget.style.background = "transparent"; }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = "var(--fg)";
+                    e.currentTarget.style.background = "var(--surface)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = isActive(link.href)
+                      ? "var(--fg)"
+                      : "var(--muted)";
+                    e.currentTarget.style.background = "transparent";
+                  }}
                 >
                   {link.label}
                 </Link>
@@ -367,14 +516,24 @@ export default function Navbar() {
             <Link
               href="/contact"
               style={{
-                display: "inline-flex", alignItems: "center", gap: "0.4rem",
-                padding: "0.55rem 1.1rem", background: "var(--fg)", color: "var(--bg)",
-                fontSize: "0.78rem", fontWeight: 600, letterSpacing: "0.04em",
-                textDecoration: "none", borderRadius: "3px", whiteSpace: "nowrap",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.4rem",
+                padding: "0.55rem 1.1rem",
+                background: "var(--fg)",
+                color: "var(--bg)",
+                fontSize: "0.78rem",
+                fontWeight: 600,
+                letterSpacing: "0.04em",
+                textDecoration: "none",
+                borderRadius: "3px",
+                whiteSpace: "nowrap",
                 transition: "background 0.2s ease",
               }}
               onMouseEnter={(e) => (e.currentTarget.style.background = "#333")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "var(--fg)")}
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.background = "var(--fg)")
+              }
             >
               Get a Free Website Audit
             </Link>
@@ -386,7 +545,15 @@ export default function Navbar() {
             className="nav-mobile-btn"
             aria-label="Toggle navigation"
             aria-expanded={mobileOpen}
-            style={{ display: "none", background: "none", border: "none", cursor: "pointer", color: "var(--fg)", padding: "0.5rem", flexShrink: 0 }}
+            style={{
+              display: "none",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              color: "var(--fg)",
+              padding: "0.5rem",
+              flexShrink: 0,
+            }}
           >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -394,12 +561,27 @@ export default function Navbar() {
 
         {/* Mobile menu */}
         {mobileOpen && (
-          <div style={{ background: "var(--bg)", borderTop: "1px solid var(--border)", overflowY: "auto", maxHeight: "calc(100vh - 68px)" }}>
+          <div
+            style={{
+              background: "var(--bg)",
+              borderTop: "1px solid var(--border)",
+              overflowY: "auto",
+              maxHeight: "calc(100vh - 68px)",
+            }}
+          >
             <div style={{ padding: "1rem 1.5rem 2rem" }}>
               <Link
                 href="/"
                 onClick={() => setMobileOpen(false)}
-                style={{ display: "block", padding: "0.75rem 0", fontSize: "0.92rem", fontWeight: 500, color: "var(--fg)", textDecoration: "none", borderBottom: "1px solid var(--border)" }}
+                style={{
+                  display: "block",
+                  padding: "0.75rem 0",
+                  fontSize: "0.92rem",
+                  fontWeight: 500,
+                  color: "var(--fg)",
+                  textDecoration: "none",
+                  borderBottom: "1px solid var(--border)",
+                }}
               >
                 Home
               </Link>
@@ -407,11 +589,39 @@ export default function Navbar() {
               {/* Services accordion */}
               <div style={{ borderBottom: "1px solid var(--border)" }}>
                 <button
-                  onClick={() => setMobileExpanded((v) => (v === "services" ? null : "services"))}
-                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "0.75rem 0", background: "none", border: "none", fontSize: "0.92rem", fontWeight: 500, color: "var(--fg)", cursor: "pointer", fontFamily: "'Inter', sans-serif", textAlign: "left" }}
+                  onClick={() =>
+                    setMobileExpanded((v) =>
+                      v === "services" ? null : "services",
+                    )
+                  }
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    width: "100%",
+                    padding: "0.75rem 0",
+                    background: "none",
+                    border: "none",
+                    fontSize: "0.92rem",
+                    fontWeight: 500,
+                    color: "var(--fg)",
+                    cursor: "pointer",
+                    fontFamily: "'Inter', sans-serif",
+                    textAlign: "left",
+                  }}
                 >
                   Services
-                  <ChevronDown size={15} style={{ transition: "transform 0.2s ease", transform: mobileExpanded === "services" ? "rotate(180deg)" : "rotate(0deg)", color: "var(--muted)" }} />
+                  <ChevronDown
+                    size={15}
+                    style={{
+                      transition: "transform 0.2s ease",
+                      transform:
+                        mobileExpanded === "services"
+                          ? "rotate(180deg)"
+                          : "rotate(0deg)",
+                      color: "var(--muted)",
+                    }}
+                  />
                 </button>
                 {mobileExpanded === "services" && (
                   <div style={{ paddingBottom: "0.5rem" }}>
@@ -420,13 +630,52 @@ export default function Navbar() {
                         key={s.href}
                         href={s.href}
                         onClick={() => setMobileOpen(false)}
-                        style={{ display: "flex", flexDirection: "column", padding: "0.6rem 0 0.6rem 1rem", textDecoration: "none", borderLeft: "2px solid var(--border)", marginLeft: "0.25rem", marginBottom: "0.25rem" }}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          padding: "0.6rem 0 0.6rem 1rem",
+                          textDecoration: "none",
+                          borderLeft: "2px solid var(--border)",
+                          marginLeft: "0.25rem",
+                          marginBottom: "0.25rem",
+                        }}
                       >
-                        <span style={{ fontSize: "0.85rem", fontWeight: 500, color: "var(--fg)" }}>{s.label}</span>
-                        <span style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "0.1rem" }}>{s.desc}</span>
+                        <span
+                          style={{
+                            fontSize: "0.85rem",
+                            fontWeight: 500,
+                            color: "var(--fg)",
+                          }}
+                        >
+                          {s.label}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: "0.75rem",
+                            color: "var(--muted)",
+                            marginTop: "0.1rem",
+                          }}
+                        >
+                          {s.desc}
+                        </span>
                       </Link>
                     ))}
-                    <Link href="/services" onClick={() => setMobileOpen(false)} style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", marginLeft: "1.25rem", marginTop: "0.25rem", fontSize: "0.75rem", fontWeight: 600, color: "var(--accent)", textDecoration: "none", letterSpacing: "0.04em" }}>
+                    <Link
+                      href="/services"
+                      onClick={() => setMobileOpen(false)}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.3rem",
+                        marginLeft: "1.25rem",
+                        marginTop: "0.25rem",
+                        fontSize: "0.75rem",
+                        fontWeight: 600,
+                        color: "var(--accent)",
+                        textDecoration: "none",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
                       All Services <ArrowRight size={11} />
                     </Link>
                   </div>
@@ -436,11 +685,39 @@ export default function Navbar() {
               {/* Industries accordion */}
               <div style={{ borderBottom: "1px solid var(--border)" }}>
                 <button
-                  onClick={() => setMobileExpanded((v) => (v === "industries" ? null : "industries"))}
-                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "0.75rem 0", background: "none", border: "none", fontSize: "0.92rem", fontWeight: 500, color: "var(--fg)", cursor: "pointer", fontFamily: "'Inter', sans-serif", textAlign: "left" }}
+                  onClick={() =>
+                    setMobileExpanded((v) =>
+                      v === "industries" ? null : "industries",
+                    )
+                  }
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    width: "100%",
+                    padding: "0.75rem 0",
+                    background: "none",
+                    border: "none",
+                    fontSize: "0.92rem",
+                    fontWeight: 500,
+                    color: "var(--fg)",
+                    cursor: "pointer",
+                    fontFamily: "'Inter', sans-serif",
+                    textAlign: "left",
+                  }}
                 >
                   Industries
-                  <ChevronDown size={15} style={{ transition: "transform 0.2s ease", transform: mobileExpanded === "industries" ? "rotate(180deg)" : "rotate(0deg)", color: "var(--muted)" }} />
+                  <ChevronDown
+                    size={15}
+                    style={{
+                      transition: "transform 0.2s ease",
+                      transform:
+                        mobileExpanded === "industries"
+                          ? "rotate(180deg)"
+                          : "rotate(0deg)",
+                      color: "var(--muted)",
+                    }}
+                  />
                 </button>
                 {mobileExpanded === "industries" && (
                   <div style={{ paddingBottom: "0.5rem" }}>
@@ -449,13 +726,52 @@ export default function Navbar() {
                         key={ind.href}
                         href={ind.href}
                         onClick={() => setMobileOpen(false)}
-                        style={{ display: "flex", flexDirection: "column", padding: "0.6rem 0 0.6rem 1rem", textDecoration: "none", borderLeft: "2px solid var(--border)", marginLeft: "0.25rem", marginBottom: "0.25rem" }}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          padding: "0.6rem 0 0.6rem 1rem",
+                          textDecoration: "none",
+                          borderLeft: "2px solid var(--border)",
+                          marginLeft: "0.25rem",
+                          marginBottom: "0.25rem",
+                        }}
                       >
-                        <span style={{ fontSize: "0.85rem", fontWeight: 500, color: "var(--fg)" }}>{ind.label}</span>
-                        <span style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "0.1rem" }}>{ind.desc}</span>
+                        <span
+                          style={{
+                            fontSize: "0.85rem",
+                            fontWeight: 500,
+                            color: "var(--fg)",
+                          }}
+                        >
+                          {ind.label}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: "0.75rem",
+                            color: "var(--muted)",
+                            marginTop: "0.1rem",
+                          }}
+                        >
+                          {ind.desc}
+                        </span>
                       </Link>
                     ))}
-                    <Link href="/industries" onClick={() => setMobileOpen(false)} style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", marginLeft: "1.25rem", marginTop: "0.25rem", fontSize: "0.75rem", fontWeight: 600, color: "var(--accent)", textDecoration: "none", letterSpacing: "0.04em" }}>
+                    <Link
+                      href="/industries"
+                      onClick={() => setMobileOpen(false)}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.3rem",
+                        marginLeft: "1.25rem",
+                        marginTop: "0.25rem",
+                        fontSize: "0.75rem",
+                        fontWeight: 600,
+                        color: "var(--accent)",
+                        textDecoration: "none",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
                       All Industries <ArrowRight size={11} />
                     </Link>
                   </div>
@@ -467,7 +783,15 @@ export default function Navbar() {
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
-                  style={{ display: "block", padding: "0.75rem 0", fontSize: "0.92rem", fontWeight: 500, color: "var(--fg)", textDecoration: "none", borderBottom: "1px solid var(--border)" }}
+                  style={{
+                    display: "block",
+                    padding: "0.75rem 0",
+                    fontSize: "0.92rem",
+                    fontWeight: 500,
+                    color: "var(--fg)",
+                    textDecoration: "none",
+                    borderBottom: "1px solid var(--border)",
+                  }}
                 >
                   {link.label}
                 </Link>
@@ -478,10 +802,19 @@ export default function Navbar() {
                   href="/contact"
                   onClick={() => setMobileOpen(false)}
                   style={{
-                    display: "flex", alignItems: "center", justifyContent: "center", gap: "0.4rem",
-                    padding: "0.85rem 1.5rem", background: "var(--fg)", color: "var(--bg)",
-                    fontSize: "0.85rem", fontWeight: 600, letterSpacing: "0.04em",
-                    textDecoration: "none", borderRadius: "3px", width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "0.4rem",
+                    padding: "0.85rem 1.5rem",
+                    background: "var(--fg)",
+                    color: "var(--bg)",
+                    fontSize: "0.85rem",
+                    fontWeight: 600,
+                    letterSpacing: "0.04em",
+                    textDecoration: "none",
+                    borderRadius: "3px",
+                    width: "100%",
                   }}
                 >
                   Get a Free Website Audit

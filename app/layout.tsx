@@ -87,8 +87,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <GoogleTagManager gtmId={`${process.env.NEXT_PUBLIC_GA}`} />
-      <GoogleAnalytics gaId={`${process.env.NEXT_PUBLIC_GA}`} />
+      <head>
+        <GoogleTagManager gtmId={`${process.env.NEXT_PUBLIC_GA}`} />
+        <GoogleAnalytics gaId={`${process.env.NEXT_PUBLIC_GA}`} />
+        <meta
+          name="business-profile-verification"
+          content="sDydphGeOWxo7cRB4I76F_Ijh3kUeakNfsd7Pij6-B8"
+        ></meta>
+      </head>
       <body>
         <Navbar />
         {children}
